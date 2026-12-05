@@ -1,3 +1,4 @@
+import { db } from './firebase.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -73,7 +74,7 @@ function Header({ saved }) {
       <nav aria-label="Main navigation">
         <NavLink to="/" end>Discover</NavLink><NavLink to="/movies">Movies</NavLink><NavLink to="/tv">TV Shows</NavLink>
         <NavLink to="/my-list">My List{saved ? <small>{saved}</small> : null}</NavLink>
-        {enabled && <NavLink to="/account">{user ? "Account" : "Sign in"}</NavLink>}
+        <NavLink to="/account">{user ? 'Account' : enabled ? 'Sign in' : 'Account'}</NavLink>
       </nav>
       <button className="icon-button mobile-search" type="button" aria-label={searchOpen ? 'Close search' : 'Open search'} aria-expanded={searchOpen} onClick={() => setSearchOpen(v => !v)}>{searchOpen ? <X size={19}/> : <Search size={19}/>}</button>
       <form role="search" className={'search ' + (searchOpen ? 'search-open' : '')} onSubmit={submit}>
@@ -288,7 +289,7 @@ function Watchlist({ watch }) {
     <PageHeading eyebrow="Your watchlist" title="My List" description={watch.sync ? 'Private to your account. Your list follows you across devices.' : 'Saved on this device, ready whenever you are.'}/>
     {watch.sync && watch.guestCount > 0 && !watch.loading && !watch.error &&
       <div className="watch-sync"><p>Saved titles on this device? Add them to this account if you’d like.</p><button className="pill secondary" disabled={watch.importing} onClick={watch.importGuest}>{watch.importing ? 'Importing…' : 'Import this device’s list'}</button></div>}
-    {!watch.sync && enabled && !watch.loading &&
+    {!watch.sync && enabled && db && !watch.loading &&
       <div className="watch-sync"><p>Sign in to keep a private list that syncs across devices.</p><Link className="pill secondary" to={signInPath()}>Sign in to sync <ArrowRight size={16}/></Link></div>}
     {watch.loading ? <Skeleton n={5}/> : watch.error ? <Notice title="Couldn’t load My List" text={watch.error}/> : watch.items.length ? <Grid items={watch.items} watch={watch}/> :
       <div className="notice"><Bookmark size={28}/><h2>Your list is empty</h2><p>Save movies and shows with the plus button as you browse.</p><Link className="pill primary" to="/movies">Browse movies <ArrowRight size={17}/></Link></div>}

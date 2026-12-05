@@ -16,7 +16,8 @@ const name = 'filmfolks';
 const app = config ? (getApps().some(item => item.name === name) ? getApp(name) : initializeApp(config, name)) : null;
 
 export const auth = app ? getAuth(app) : null;
-export const db = app ? getFirestore(app) : null;
+// Authentication can be deployed separately. Never access Firestore before its rules are published.
+export const db = app && (emulated || import.meta.env.VITE_FIREBASE_DATA_ENABLED === '1') ? getFirestore(app) : null;
 export const accountsEnabled = Boolean(app);
 if (emulated && app && !globalThis.__filmfolksEmulatorsAttached) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });

@@ -34,7 +34,7 @@ export function TitleComments({ kind, id }) {
       () => setState({ key: titleKey, comments: [], error: 'Comments couldn’t load right now.' }));
   }, [enabled, titleKey]);
 
-  if (!enabled) return null;
+  if (!enabled || !db) return null;
 
   async function post(event) {
     event.preventDefault();

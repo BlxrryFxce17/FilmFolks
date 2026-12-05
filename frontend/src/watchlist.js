@@ -24,9 +24,9 @@ function cardItem(item) {
   return { id: item.id, media_type: item.kind, title: item.title, release_date: item.year, vote_average: item.score, poster_path: item.posterPath };
 }
 
-function loadGuestItems() {
+function loadLocalItems(key = localKey) {
   try {
-    const list = JSON.parse(localStorage.getItem(localKey) || '[]');
+    const list = JSON.parse(localStorage.getItem(key) || '[]');
     return Array.isArray(list) ? list.flatMap(item => {
       try { return [cardItem(normalize(item, item.media_type))]; } catch { return []; }
     }).slice(0, 200) : [];
@@ -35,8 +35,11 @@ function loadGuestItems() {
 
 export function useWatchlist() {
   const { user, loading: authLoading } = useAccount();
-  const uid = user?.uid;
-  const [guest, setGuest] = useState(loadGuestItems);
+  const uid = db ? user?.uid : undefined;
+  const localScope = !db && user?.uid ? localKey + ':' + user.uid : localKey;
+  const [local, setLocal] = useState({});
+  const [guest, setGuest] = useState(() => loadLocalItems());
+  const localItems = localScope === localKey ? guest : (local[localScope] ?? loadLocalItems(localScope));
   const [remote, setRemote] = useState({ uid: null, items: [], error: '' });
   const [messages, setMessages] = useState({ uid: null, text: '', error: false });
   const [pending, setPending] = useState(new Set());
@@ -51,7 +54,7 @@ export function useWatchlist() {
       () => setRemote({ uid, items: [], error: 'Your synced watchlist couldn’t load. Check your connection and reload.' }));
   }, [uid]);
 
-  const items = uid ? (state?.items || []) : authLoading ? [] : guest;
+  const items = uid ? (state?.items || []) : authLoading ? [] : localItems;
   const has = (item, kind) => items.some(entry => same(entry, item, kind));
   const loading = authLoading || Boolean(uid && !state);
   const status = messages.uid === uid ? messages : null;
@@ -62,7 +65,13 @@ export function useWatchlist() {
     try {
       const value = normalize(item, kind);
       if (!uid) {
-        setGuest(list => list.some(entry => same(entry, item, kind)) ? list.filter(entry => !same(entry, item, kind)) : [cardItem(value), ...list].slice(0, 200));
+        const update = list => list.some(entry => same(entry, item, kind)) ? list.filter(entry => !same(entry, item, kind)) : [cardItem(value), ...list].slice(0, 200);
+        if (localScope === localKey) setGuest(update);
+        else {
+          const next = update(localItems);
+          setLocal(all => ({ ...all, [localScope]: next }));
+          try { localStorage.setItem(localScope, JSON.stringify(next)); } catch { /* use memory if storage is unavailable */ }
+        }
         return;
       }
       if (auth.currentUser?.uid !== uid) return;

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { UserRound, ArrowRight, LogOut } from 'lucide-react';
 import { createUserWithEmailAndPassword, onIdTokenChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
-import { accountsEnabled, auth } from './firebase.js';
+import { accountsEnabled, auth, db } from './firebase.js';
 
 const Account = createContext({ enabled: false, user: null, loading: false });
 export function AccountsProvider({ children }) {
@@ -95,11 +95,11 @@ export function AccountPage() {
       {loading ? <p role="status">Checking your session…</p> :
         !enabled ? <><p>Account sign-in isn’t available on this deployment. You can still browse and save titles on this device.</p><Link className="pill primary" to="/my-list">Open My List <ArrowRight size={16}/></Link></> :
           user && !busy ? <>
-            <p>You’re signed in as <strong>{user.displayName || user.email || 'FilmFolks member'}</strong>. Your watchlist is private and syncs when you sign in on another device.</p>
+            <p>You’re signed in as <strong>{user.displayName || user.email || 'FilmFolks member'}</strong>. {db ? 'Your watchlist is private and syncs when you sign in on another device.' : 'Watchlists are saved on this device only. Sync and comments aren’t enabled on this preview yet.'}</p>
             <div className="account-actions"><Link className="pill primary" to={next}>Continue <ArrowRight size={16}/></Link><button className="pill secondary" onClick={logout}><LogOut size={16}/> Sign out</button></div>
           </> :
           <>
-            <p>{mode === 'reset' ? 'We’ll send a reset link if there’s an account for this address.' : 'Save a private watchlist across devices and join the discussion on any title.'}</p>
+            <p>{mode === 'reset' ? 'We’ll send a reset link if there’s an account for this address.' : db ? 'Save a private watchlist across devices and join the discussion on any title.' : 'Sign in or create a FilmFolks account. Watchlist sync and comments aren’t enabled on this preview yet.'}</p>
             <form key={mode} className="account-form" onSubmit={submit}>
               {mode === 'signup' && <label>Display name<input name="displayName" required maxLength={40} autoComplete="nickname" /></label>}
               <label>Email<input name="email" type="email" required autoComplete="email" maxLength={254} /></label>
