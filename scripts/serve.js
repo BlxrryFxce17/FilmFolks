@@ -1,0 +1,10 @@
+import express from 'express';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import app from '../backend/app.js';
+dotenv.config({ path: fileURLToPath(new URL('../backend/.env', import.meta.url)), quiet: true });
+dotenv.config({ quiet: true });
+const root = fileURLToPath(new URL('../frontend/dist/', import.meta.url));
+app.use(express.static(root));
+app.get(/.*/, (_req, res) => res.sendFile(root + 'index.html'));
+app.listen(Number(process.env.PORT) || 4173, () => console.log('FilmFolks preview ready'));

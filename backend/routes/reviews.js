@@ -3,6 +3,9 @@ import { getFromTMDB } from "../utils/tmdb.js";
 
 const router = express.Router();
 
+router.param("id", (_req, res, next, value) => /^\d{1,10}$/.test(value) && Number(value) > 0 ? next() : res.status(400).json({ error: "Invalid title ID" }));
+router.param("type", (_req, res, next, value) => ["movie", "tv", "person"].includes(value) ? next() : res.status(400).json({ error: "Invalid media type" }));
+
 // GET /api/reviews/:type/:id - Movie/TV details
 router.get("/:type/:id", async (req, res) => {
   try {

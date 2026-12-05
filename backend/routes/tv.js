@@ -3,12 +3,16 @@ import { getFromTMDB } from "../utils/tmdb.js";
 
 const router = express.Router();
 
+router.param("id", (_req, res, next, value) => /^\d{1,10}$/.test(value) && Number(value) > 0 ? next() : res.status(400).json({ error: "Invalid title ID" }));
+router.param("seasonNumber", (_req, res, next, value) => /^\d{1,4}$/.test(value) ? next() : res.status(400).json({ error: "Invalid episode or season number" }));
+router.param("episodeNumber", (_req, res, next, value) => /^\d{1,4}$/.test(value) ? next() : res.status(400).json({ error: "Invalid episode or season number" }));
+
 // ✅ Popular TV Shows
 router.get("/popular", async (req, res) => {
   try {
     const { page = 1, language = "all", year, genre } = req.query;
     const params = {
-      page,
+      page: Math.max(1, Math.min(500, parseInt(page, 10) || 1)),
       include_adult: false,
       sort_by: "popularity.desc",
       language: "en-US",

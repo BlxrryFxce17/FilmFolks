@@ -1,6 +1,13 @@
 {
-  "dependencies": {
-    "firebase": "^12.3.0",
-    "react-router-dom": "^7.9.1"
+  "name": "filmfolks",
+  "private": true,
+  "type": "module",
+  "workspaces": ["frontend", "backend"],
+  "engines": {"node": "22.x"},
+  "scripts": {
+    "build": "npm run build --workspace frontend",
+    "dev": "node scripts/dev.js",
+    "start": "node scripts/serve.js",
+    "test": "node --test scripts/api.test.js"
   }
 }

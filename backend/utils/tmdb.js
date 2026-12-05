@@ -1,17 +1,13 @@
-import axios from "axios";
+import axios from 'axios';
 
-async function getFromTMDB(endpoint, params = {}, retries = 3) {
-  const apiKey = process.env.TMDB_API_KEY;
-  const url = `https://api.themoviedb.org/3${endpoint}`;
-  for (let i = 0; i < retries; i++) {
-    try {
-      const res = await axios.get(url, { params: { api_key: apiKey, ...params } });
-      return res.data;
-    } catch (err) {
-      if (err.code === 'ECONNRESET' && i < retries - 1) continue;
-      throw err;
-    }
+const client = axios.create({ baseURL: 'https://api.themoviedb.org/3', timeout: 5500 });
+export async function getFromTMDB(endpoint, params = {}) {
+  const apiKey = process.env.TMDB_API_KEY?.trim();
+  if (!apiKey) throw new Error('TMDB is not configured');
+  try {
+    const res = await client.get(endpoint, { params: { ...params, api_key: apiKey } });
+    return res.data;
+  } catch (error) {
+    throw new Error('TMDB request failed (' + (error.response?.status || 'network error') + ')');
   }
 }
-
-export { getFromTMDB };
