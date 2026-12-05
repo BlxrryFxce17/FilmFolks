@@ -18,12 +18,14 @@ Without Firebase configuration, the site continues to browse and save a guest wa
 1. Use the FilmFolks Firebase project, or a dedicated project if the original is unavailable. Enable **Email/Password** in Firebase Authentication and create a Firestore database if one doesn't exist. Configure the provider's password policy and email enumeration protection as appropriate.
 2. Register a Web app and copy its public SDK config object as JSON into `VITE_FIREBASE_WEB_CONFIG` (an ignored `frontend/.env.local` in development, or a Vercel environment variable before building). Only the browser SDK fields `apiKey`, `appId`, `authDomain`, and `projectId` are used. This is distinct from the private TMDB key. Never put a Firebase Admin/service-account key in Vercel's frontend variables.
 3. Publish the tested `firestore.rules` in a dedicated project. If reusing a shared project, review and merge the two FilmFolks collection rules with its existing rules instead of overwriting unrelated rules, and make sure no broader allow rule bypasses them.
-4. In Authentication settings, authorize the exact app domain(s) for web sign-in flows. Configure Vercel **Preview** first and verify sign-up, password reset, comments, and same-account sync before configuring **Production**.
+4. In Authentication settings, authorize the exact app domain(s) for web sign-in flows. Configure Vercel **Preview** first and verify sign-up, password reset, author-only comment editing, movie ratings, and same-account sync before configuring **Production**.
 5. Set `VITE_FIREBASE_DATA_ENABLED=1` and rebuild only after publishing and checking the rules. Without that flag, Firebase Authentication can run, but the app does not connect to Firestore.
 6. For local testing without any account or production keys, use the Firebase Local Emulator Suite (`demo-filmfolks`) with `VITE_FIREBASE_EMULATOR=1`, then run the app in Vite development mode. To test rules with the CLI and Java installed:
    ```sh
    firebase emulators:exec --project demo-filmfolks --only firestore "npm run test:rules"
    ```
+
+Movie details show a separate FilmFolks rating (1–5 stars) alongside the TMDB score. Individual votes are private to the account. The public count and mean update atomically when that account adds, changes, or removes a vote.
 
 ## Deploy to Vercel
 

@@ -34,7 +34,11 @@ export function TitleComments({ kind, id }) {
       () => setState({ key: titleKey, comments: [], error: 'Comments couldn’t load right now.' }));
   }, [enabled, titleKey]);
 
-  if (!enabled || !db) return null;
+  if (!db) return kind === 'movie' ? <section className="comments-panel" aria-labelledby="comments-heading">
+    <p className="eyebrow"><MessageCircle size={14}/> FilmFolks community</p>
+    <h2 id="comments-heading">Comments</h2>
+    <p className="comments-intro">Comments aren’t enabled on this preview yet.</p>
+  </section> : null;
 
   async function post(event) {
     event.preventDefault();

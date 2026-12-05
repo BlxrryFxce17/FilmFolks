@@ -29,6 +29,57 @@ service cloud.firestore {
       allow create, update: if owns(uid) && validTitleKey(entryKey) && validWatchlistEntry(entryKey);
     }
 
+
+    // Keep individual votes private. The public score can change only in the
+    // same atomic write as the signed-in user's vote, by exactly its delta.
+    function movieKey(key) {
+      return key.matches('^movie-[1-9][0-9]{0,9}$');
+    }
+
+    function votePath(key, uid) {
+      return /databases/$(database)/documents/filmfolksTitles/$(key)/ratings/$(uid);
+    }
+
+    function totalsPath(key) {
+      return /databases/$(database)/documents/filmfolksTitles/$(key)/community/rating;
+    }
+
+    function validVote(data) {
+      return data.keys().hasOnly(['score']) && data.score is int
+        && data.score >= 1 && data.score <= 5;
+    }
+
+    function balancedRating(key, uid, next) {
+      let vote = votePath(key, uid);
+      let totals = totalsPath(key);
+      let oldScore = exists(vote) ? get(vote).data.score : 0;
+      let newScore = existsAfter(vote) ? getAfter(vote).data.score : 0;
+      let previous = exists(totals) ? get(totals).data : {'count': 0, 'sum': 0};
+      return oldScore != newScore
+        && (newScore == 0 || validVote(getAfter(vote).data))
+        && next.keys().hasOnly(['count', 'sum'])
+        && next.count is int && next.sum is int
+        && next.count >= 0 && next.count <= 1000000000
+        && next.sum >= next.count && next.sum <= next.count * 5
+        && next.count == previous.count + (newScore > 0 ? 1 : 0) - (oldScore > 0 ? 1 : 0)
+        && next.sum == previous.sum + newScore - oldScore;
+    }
+
+    match /filmfolksTitles/{key}/ratings/{uid} {
+      allow get: if movieKey(key) && owns(uid);
+      allow create, update: if movieKey(key) && owns(uid)
+        && validVote(request.resource.data)
+        && balancedRating(key, uid, getAfter(totalsPath(key)).data);
+      allow delete: if movieKey(key) && owns(uid)
+        && balancedRating(key, uid, getAfter(totalsPath(key)).data);
+    }
+
+    match /filmfolksTitles/{key}/community/rating {
+      allow get: if movieKey(key);
+      allow create, update: if movieKey(key) && request.auth != null
+        && balancedRating(key, request.auth.uid, request.resource.data);
+    }
+
     function expectedName() {
       let name = request.auth.token.get('name', '');
       return name is string && name.size() > 0 && name.size() <= 40

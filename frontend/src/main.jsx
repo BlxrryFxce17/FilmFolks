@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, Clap
 import { AccountPage, AccountsProvider, signInPath, useAccount } from './accounts.jsx';
 import { ProfileAvatar, ProfilePage } from './profile.jsx';
 import { TitleComments } from './comments.jsx';
+import { MovieRating } from './ratings.jsx';
 import { useWatchlist } from './watchlist.js';
 import './styles.css';
 import './accounts.css';
@@ -147,7 +148,7 @@ function Hero({ items, active, setActive, watch }) {
     <div className="hero-copy">
       <div className="feature-tag"><i/> {item ? 'Featured today' : 'The FilmFolks catalog'}</div>
       <h1>{item ? name(item) : 'Find your next watch.'}</h1>
-      {item && <div className="hero-meta">{score(item) && <span className="gold"><Star size={15} fill="currentColor"/> {score(item)}</span>}<span>{year(item)}</span><span>{kindOf(item) === 'tv' ? 'TV Series' : 'Movie'}</span></div>}
+      {item && <div className="hero-meta">{score(item) && <span className="gold"><Star size={15} fill="currentColor"/> {score(item)} TMDB</span>}<span>{year(item)}</span><span>{kindOf(item) === 'tv' ? 'TV Series' : 'Movie'}</span></div>}
       <p>{item?.overview || 'Step inside a world of movies and TV. Explore what’s trending, discover a hidden gem, or line up something for tonight.'}</p>
       <div className="actions">
         {item ? <><Link className="pill primary" to={titlePath(item)}><Info size={18}/> View details</Link><SaveButton item={item} kind={kindOf(item)} watch={watch}/></> : <Link className="pill primary" to="/movies"><Play size={17} fill="currentColor"/> Browse movies</Link>}
@@ -242,7 +243,7 @@ function Detail({ watch }) {
   const { kind, id } = useParams();
   const [showTrailer, setTrailer] = useState(false);
   const dialog = useRef(null);
-  const valid = ['movie', 'tv'].includes(kind) && /^\d{1,10}$/.test(id || '');
+  const valid = ['movie', 'tv'].includes(kind) && /^[1-9]\d{0,9}$/.test(id || '');
   const base = valid ? '/api/reviews/' + kind + '/' + id : null;
   const info = useData(base);
   const videos = useData(base && base + '/videos');
@@ -267,7 +268,7 @@ function Detail({ watch }) {
         <div className="detail-layout">
           {poster(item.poster_path) && <img className="detail-poster" src={poster(item.poster_path)} alt={name(item) + ' poster'}/>}
           <div className="detail-copy"><p className="eyebrow">{kind === 'tv' ? 'TV Series' : 'Movie'}</p><h1>{name(item)}</h1>{item.tagline && <div className="tagline">{item.tagline}</div>}
-            <div className="hero-meta">{score(item) && <span className="gold"><Star size={15} fill="currentColor"/> {score(item)}</span>}<span>{year(item)}</span>{runtime && <span>{runtime}</span>}</div>
+            <div className="hero-meta">{score(item) && <span className="gold"><Star size={15} fill="currentColor"/> {score(item)} TMDB</span>}<span>{year(item)}</span>{runtime && <span>{runtime}</span>}</div>
             <div className="genres">{(item.genres ?? []).map(g => <span key={g.id}>{g.name}</span>)}</div>
             <p>{item.overview || 'No synopsis available for this title.'}</p>
             <div className="actions">{clip ? <button className="pill primary" onClick={() => setTrailer(true)}><Play size={17} fill="currentColor"/> Watch trailer</button> : !videos.loading && <span className="muted">No trailer available</span>} <SaveButton item={item} kind={kind} watch={watch}/></div>
@@ -280,7 +281,10 @@ function Detail({ watch }) {
         {poster(person.profile_path, 'w185') ? <img src={poster(person.profile_path, 'w185')} alt="" loading="lazy"/> : <div className="cast-fallback"><Film size={24}/></div>}
         <strong>{person.name}</strong><span>{person.character}</span></article>)}</div></section>}
       {!!reviews.data?.results?.length && <section><h2>Viewer reviews</h2><div className="reviews">{reviews.data.results.slice(0, 2).map(review => <article key={review.id}><h3>{review.author}</h3><p>{review.content.length > 320 ? review.content.slice(0, 319).trimEnd() + '…' : review.content}</p>{/^https:\/\/www\.themoviedb\.org\//.test(review.url || '') && <a href={review.url} target="_blank" rel="noreferrer">Read on TMDB <ArrowRight size={14}/></a>}</article>)}</div></section>}
-      <TitleComments kind={kind} id={id}/>
+      <div className="title-community">
+        {kind === 'movie' && <MovieRating key={id} id={id}/>}
+        <TitleComments key={kind + '-' + id} kind={kind} id={id}/>
+      </div>
       <Row section={{ title: 'You might also like', hint: 'Keep discovering', kind, more: kind === 'tv' ? '/tv' : '/movies' }} data={similar.data} watch={watch}/>
     </div>
     {showTrailer && clip && <dialog ref={dialog} className="trailer-dialog" onClose={() => setTrailer(false)} aria-label={name(item) + ' trailer'}>

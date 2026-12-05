@@ -9,7 +9,7 @@ const require = process.env.FIREBASE_RULE_TEST_MODULES
   ? createRequire(resolve(process.env.FIREBASE_RULE_TEST_MODULES, 'package.json'))
   : createRequire(import.meta.url);
 const { assertFails, assertSucceeds, initializeTestEnvironment } = require('@firebase/rules-unit-testing');
-const { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc } = require('firebase/firestore');
+const { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch } = require('firebase/firestore');
 
 const watchEntry = overrides => ({
   id: 101, kind: 'movie', title: 'Fixture movie', year: '2026',
@@ -75,4 +75,58 @@ test('FilmFolks rules keep watchlists private and comments author-owned', async 
   await assertSucceeds(setDoc(commentDoc(legacy, 'tv-101', 'legacy'), comment({ authorUid: 'legacy', authorName: 'FilmFolks member' })));
   await assertFails(setDoc(commentDoc(alice, 'movie-101', 'unexpected-fallback'), comment({ authorName: 'FilmFolks member' })));
   await assertSucceeds(setDoc(commentDoc(unnamed, 'tv-101', 'fallback'), comment({ authorUid: 'unnamed', authorName: 'FilmFolks member' })));
+});
+
+test('only the owning account can rate, and public totals always match the vote change', async t => {
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-filmfolks',
+    firestore: { rules: await readFile(new URL('../firestore.rules', import.meta.url), 'utf8') },
+  });
+  t.after(() => env.cleanup());
+  await env.clearFirestore();
+  const alice = env.authenticatedContext('alice').firestore();
+  const bob = env.authenticatedContext('bob').firestore();
+  const guest = env.unauthenticatedContext().firestore();
+  const vote = (db, uid, key = 'movie-101') => doc(db, 'filmfolksTitles', key, 'ratings', uid);
+  const totals = (db, key = 'movie-101') => doc(db, 'filmfolksTitles', key, 'community', 'rating');
+  const save = (db, uid, score, count, sum, key = 'movie-101') => {
+    const batch = writeBatch(db);
+    if (score === null) batch.delete(vote(db, uid, key));
+    else batch.set(vote(db, uid, key), { score });
+    batch.set(totals(db, key), { count, sum });
+    return batch.commit();
+  };
+
+  await assertFails(setDoc(vote(alice, 'alice'), { score: 4 }));
+  await assertFails(setDoc(totals(alice), { count: 1, sum: 4 }));
+  await assertFails(save(guest, 'alice', 4, 1, 4));
+  await assertFails(save(alice, 'bob', 4, 1, 4));
+  await assertFails(save(alice, 'alice', 0, 0, 0));
+  await assertFails(save(alice, 'alice', 6, 1, 6));
+  await assertFails(save(alice, 'alice', 2.5, 1, 2.5));
+  await assertFails(save(alice, 'alice', 4, 2, 4));
+  await assertFails(save(alice, 'alice', 4, 1, 5));
+  await assertFails(save(alice, 'alice', 4, 1, 4, 'tv-101'));
+
+  await assertSucceeds(save(alice, 'alice', 4, 1, 4));
+  assert.deepEqual((await assertSucceeds(getDoc(vote(alice, 'alice')))).data(), { score: 4 });
+  assert.deepEqual((await assertSucceeds(getDoc(totals(guest)))).data(), { count: 1, sum: 4 });
+  await assertFails(getDoc(vote(bob, 'alice')));
+  await assertFails(getDoc(vote(guest, 'alice')));
+  await assertFails(getDocs(collection(alice, 'filmfolksTitles', 'movie-101', 'ratings')));
+  await assertFails(updateDoc(vote(alice, 'alice'), { score: 2 }));
+  await assertFails(save(alice, 'alice', 4, 2, 8));
+  await assertFails(save(alice, 'alice', 5, 1, 4));
+  await assertFails(deleteDoc(vote(alice, 'alice')));
+  await assertFails(deleteDoc(totals(alice)));
+
+  await assertSucceeds(save(bob, 'bob', 2, 2, 6));
+  await assertSucceeds(save(alice, 'alice', 5, 2, 7));
+  assert.deepEqual((await assertSucceeds(getDoc(totals(guest)))).data(), { count: 2, sum: 7 });
+  await assertFails(save(alice, 'bob', null, 1, 5));
+  await assertSucceeds(save(bob, 'bob', null, 1, 5));
+  await assertSucceeds(save(alice, 'alice', null, 0, 0));
+  assert.deepEqual((await assertSucceeds(getDoc(totals(guest)))).data(), { count: 0, sum: 0 });
+  await assertSucceeds(save(bob, 'bob', 1, 1, 1, 'movie-102'));
+  assert.deepEqual((await assertSucceeds(getDoc(totals(guest, 'movie-102')))).data(), { count: 1, sum: 1 });
 });

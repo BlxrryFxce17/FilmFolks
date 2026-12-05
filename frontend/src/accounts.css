@@ -78,3 +78,21 @@
   .profile-name-form input{font-size:1rem}
 }
 @media(max-width:340px){.header-account-label{display:none}.header-account{width:2.75rem;padding:.19rem}}
+
+.title-community{display:grid;grid-template-columns:minmax(15rem,1fr) minmax(0,1.55fr);align-items:start;gap:1rem;margin-block:1.25rem 2.65rem}
+.title-community .comments-panel{margin:0;max-width:none;min-width:0}
+.title-community .comments-panel:only-child{grid-column:1/-1;max-width:52rem}
+.rating-panel{min-width:0;padding:1.2rem;border:1px solid var(--line);border-radius:.8rem;background:linear-gradient(145deg,#241920,#17141b 65%)}
+.rating-panel .eyebrow{display:flex;align-items:center;gap:.38rem}
+.rating-panel .eyebrow svg{color:#ffc76f}
+.rating-note,.rating-own p{margin:.4rem 0;color:var(--sub);font-size:.87rem;line-height:1.5}
+.rating-summary{display:flex;align-items:baseline;gap:.65rem;flex-wrap:wrap;margin:.55rem 0 .95rem;color:var(--sub);font-size:.9rem}
+.rating-summary strong{font-size:1.5rem;color:var(--gold);letter-spacing:-.05em}
+.rating-picker{border:0;margin:0;padding:0;min-width:0}.rating-picker legend{padding:0;color:var(--text);font-size:.88rem;font-weight:710}
+.rating-stars{display:flex;gap:.32rem;flex-wrap:wrap;margin:.52rem 0 .35rem}
+.rating-stars button{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:.55rem;border:1px solid #53434a;color:var(--gold);background:#201a23}
+.rating-stars button.filled,.rating-stars button:hover:not(:disabled){background:#402d24;border-color:#a77944}
+.rating-stars button.filled svg,.rating-stars button:hover:not(:disabled) svg{fill:currentColor}
+.rating-remove{padding:.3rem 0;background:none;border:0;color:#ffabb5;text-decoration:underline;text-underline-offset:.2em;font-size:.85rem}
+.rating-panel .inline-status{margin-top:.5rem}
+@media(max-width:680px){.title-community{grid-template-columns:1fr;gap:.75rem}.rating-panel{padding:.9rem}}
