@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, Clapperboard, Film, Info, Play, Plus, Search, Star, X } from 'lucide-react';
 import { AccountPage, AccountsProvider, signInPath, useAccount } from './accounts.jsx';
+import { ProfileAvatar, ProfilePage } from './profile.jsx';
 import { TitleComments } from './comments.jsx';
 import { useWatchlist } from './watchlist.js';
 import './styles.css';
@@ -54,7 +55,7 @@ function useData(url) {
 }
 
 function Header({ saved }) {
-  const { enabled, user } = useAccount();
+  const { enabled, user, loading } = useAccount();
   const location = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -74,13 +75,20 @@ function Header({ saved }) {
       <nav aria-label="Main navigation">
         <NavLink to="/" end>Discover</NavLink><NavLink to="/movies">Movies</NavLink><NavLink to="/tv">TV Shows</NavLink>
         <NavLink to="/my-list">My List{saved ? <small>{saved}</small> : null}</NavLink>
-        <NavLink to="/account">{user ? 'Account' : enabled ? 'Sign in' : 'Account'}</NavLink>
       </nav>
-      <button className="icon-button mobile-search" type="button" aria-label={searchOpen ? 'Close search' : 'Open search'} aria-expanded={searchOpen} onClick={() => setSearchOpen(v => !v)}>{searchOpen ? <X size={19}/> : <Search size={19}/>}</button>
-      <form role="search" className={'search ' + (searchOpen ? 'search-open' : '')} onSubmit={submit}>
-        <button type="submit" aria-label="Search"><Search size={17}/></button>
-        <input ref={input} value={query} onChange={e => setQuery(e.target.value)} aria-label="Search movies and TV" placeholder="Search movies and TV" maxLength={100}/>
-      </form>
+      <div className="header-tools">
+        <button className="icon-button mobile-search" type="button" aria-label={searchOpen ? 'Close search' : 'Open search'} aria-controls="header-search" aria-expanded={searchOpen} onClick={() => setSearchOpen(v => !v)}>{searchOpen ? <X size={19}/> : <Search size={19}/>}</button>
+        <form id="header-search" role="search" className={'search ' + (searchOpen ? 'search-open' : '')} onSubmit={submit}
+          onKeyDown={event => { if (event.key === 'Escape' && searchOpen) { setSearchOpen(false); event.currentTarget.closest('.header-tools').querySelector('.mobile-search').focus(); } }}>
+          <button type="submit" aria-label="Search"><Search size={17}/></button>
+          <input ref={input} value={query} onChange={e => setQuery(e.target.value)} aria-label="Search movies and TV" placeholder="Search movies and TV" maxLength={100}/>
+        </form>
+        <NavLink className={'header-account' + (user ? ' signed-in' : '')} to={user ? '/profile' : '/account'}
+          aria-label={user ? 'Your profile' : loading || !enabled ? 'Account' : 'Sign in'}>
+          <ProfileAvatar user={user}/>
+          {!user && <span className="header-account-label">{loading || !enabled ? 'Account' : 'Sign in'}</span>}
+        </NavLink>
+      </div>
     </div>
   </header>;
 }
@@ -301,7 +309,7 @@ function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname, location.search]);
   return <><Header saved={watch.items.length}/>{watch.status?.text && <div className={"page watch-feedback" + (watch.status.error ? " has-error" : "")} role={watch.status.error ? "alert" : "status"}>{watch.status.text}</div>}<main id="content"><Routes>
     <Route path="/" element={<Home watch={watch}/>}/><Route path="/movies" element={<Catalog key="movie" kind="movie" watch={watch}/>}/><Route path="/tv" element={<Catalog key="tv" kind="tv" watch={watch}/>}/>
-    <Route path="/account" element={<AccountPage/>}/><Route path="/search" element={<SearchPage watch={watch}/>}/><Route path="/my-list" element={<Watchlist watch={watch}/>}/><Route path="/title/:kind/:id" element={<Detail watch={watch}/>}/>
+    <Route path="/account" element={<AccountPage/>}/><Route path="/profile" element={<ProfilePage watch={watch}/>}/><Route path="/search" element={<SearchPage watch={watch}/>}/><Route path="/my-list" element={<Watchlist watch={watch}/>}/><Route path="/title/:kind/:id" element={<Detail watch={watch}/>}/>
     <Route path="*" element={<div className="page catalog"><PageHeading eyebrow="404" title="This page went off script"/><Link className="pill primary" to="/">Back to Discover</Link></div>}/>
   </Routes></main><footer><div className="page"><span>FilmFolks</span><p>This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a>.</p></div></footer></>;
 }

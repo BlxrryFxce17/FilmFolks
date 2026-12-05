@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { UserRound, ArrowRight, LogOut } from 'lucide-react';
-import { createUserWithEmailAndPassword, onIdTokenChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { UserRound, ArrowRight } from 'lucide-react';
+import { createUserWithEmailAndPassword, onIdTokenChanged, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { accountsEnabled, auth, db } from './firebase.js';
 
 const Account = createContext({ enabled: false, user: null, loading: false });
@@ -11,7 +11,10 @@ export function AccountsProvider({ children }) {
     if (!auth) return;
     return onIdTokenChanged(auth, user => setSession({ user, loading: false }), () => setSession({ user: null, loading: false }));
   }, []);
-  return <Account.Provider value={{ enabled: accountsEnabled, ...session }}>{children}</Account.Provider>;
+  const refreshProfile = () => {
+    if (auth?.currentUser) setSession({ user: auth.currentUser, loading: false });
+  };
+  return <Account.Provider value={{ enabled: accountsEnabled, ...session, refreshProfile }}>{children}</Account.Provider>;
 }
 
 export function useAccount() { return useContext(Account); }
@@ -20,7 +23,10 @@ export function signInPath(next = '/my-list') {
   return '/account?' + new URLSearchParams({ next });
 }
 function safeTarget(value) {
-  return value === '/my-list' || /^\/title\/(movie|tv)\/\d{1,10}$/.test(value || '') ? value : '/my-list';
+  return value === '/profile' || value === '/my-list' || /^\/title\/(movie|tv)\/\d{1,10}$/.test(value || '') ? value : '/profile';
+}
+export function validDisplayName(name) {
+  return name.length <= 40 && /[^\s\p{Z}\p{Cf}]/u.test(name) && !/[@\r\n]/.test(name);
 }
 function friendly(error, mode) {
   if (error.code === 'auth/invalid-email') return 'Enter a valid email address.';
@@ -48,7 +54,7 @@ export function AccountPage() {
     const email = String(form.get('email') || '').trim();
     const password = String(form.get('password') || '');
     const displayName = String(form.get('displayName') || '').trim();
-    if (mode === 'signup' && (!/[^\s\p{Z}\p{Cf}]/u.test(displayName) || /[@\r\n]/.test(displayName))) {
+    if (mode === 'signup' && !validDisplayName(displayName)) {
       setFeedback({ error: true, text: 'Choose a display name without an email address.' });
       return;
     }
@@ -65,7 +71,7 @@ export function AccountPage() {
           await credential.user.getIdToken(true);
           navigate(next, { replace: true });
         } catch {
-          setFeedback({ error: true, text: 'Your account was created, but your display name couldn’t be saved. You can still use your watchlist.' });
+          setFeedback({ error: true, text: 'Your account was created, but your display name couldn’t be saved. You can update it from your profile.' });
         }
       } else {
         await signInWithEmailAndPassword(auth, email, password);
@@ -80,24 +86,15 @@ export function AccountPage() {
       }
     } finally { setBusy(false); }
   }
-  async function logout() {
-    setBusy(true);
-    try { await signOut(auth); setMode('signin'); setFeedback({ error: false, text: 'Signed out.' }); }
-    catch { setFeedback({ error: true, text: 'Couldn’t sign out. Please try again.' }); }
-    finally { setBusy(false); }
-  }
+  if (user && !busy && !feedback.error) return <Navigate replace to={next}/>;
 
   return <div className="page account-page">
     <section className="account-panel" aria-busy={loading || busy}>
       <span className="account-icon" aria-hidden="true"><UserRound size={23}/></span>
       <p className="eyebrow">Your FilmFolks account</p>
-      <h1>{user ? 'Your account' : heading}</h1>
+      <h1>{heading}</h1>
       {loading ? <p role="status">Checking your session…</p> :
         !enabled ? <><p>Account sign-in isn’t available on this deployment. You can still browse and save titles on this device.</p><Link className="pill primary" to="/my-list">Open My List <ArrowRight size={16}/></Link></> :
-          user ? <>
-            <p>You’re signed in as <strong>{user.displayName || user.email || 'FilmFolks member'}</strong>. {db ? 'Your watchlist is private and syncs when you sign in on another device.' : 'Watchlists are saved on this device only. Sync and comments aren’t enabled on this preview yet.'}</p>
-            <div className="account-actions"><Link className="pill primary" to={next}>Continue <ArrowRight size={16}/></Link><button className="pill secondary" onClick={logout} disabled={busy}><LogOut size={16}/> {busy ? 'Signing out…' : 'Sign out'}</button></div>
-          </> :
           <>
             <p>{mode === 'reset' ? 'We’ll send a reset link if there’s an account for this address.' : db ? 'Save a private watchlist across devices and join the discussion on any title.' : 'Sign in or create a FilmFolks account. Watchlist sync and comments aren’t enabled on this preview yet.'}</p>
             <form key={mode} className="account-form" onSubmit={submit}>
@@ -110,6 +107,7 @@ export function AccountPage() {
               {mode === 'signin' ? <><button type="button" onClick={() => changeMode('signup')}>Create an account</button><button type="button" onClick={() => changeMode('reset')}>Forgot password?</button></> : <button type="button" onClick={() => changeMode('signin')}>Back to sign in</button>}
             </div>}
           </>}
+      {user && feedback.error && <Link className="pill secondary" to="/profile">Go to your profile <ArrowRight size={16}/></Link>}
       {feedback.text && <p className={'inline-status' + (feedback.error ? ' has-error' : '')} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
     </section>
   </div>;
