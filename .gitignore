@@ -1,0 +1,10 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.vercel/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
