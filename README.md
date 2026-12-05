@@ -1,18 +1,33 @@
 # FilmFolks
 
-A React and Express movie discovery app powered by the TMDB API. Browse movies and series, search and filter the catalog, open title pages, watch available YouTube trailers, and save favorites to **My List**. My List is stored in the current browser; there’s no account login in this version.
+A React and Express movie discovery app powered by the TMDB API. Browse movies and series, search and filter the catalog, open title pages, watch available YouTube trailers, and save favorites to **My List**.
 
 ## Run locally
 
-1. Install Node.js 22, then run `npm ci` from the repository root.
-2. Set `TMDB_API_KEY` in a local, ignored `backend/.env` or export it in your shell. Use a TMDB v3 API key. Never commit the file or add this key to a frontend environment variable.
-3. Run `npm run dev`. Vite proxies frontend API requests to Express on port 5000.
-4. Run `npm test` for API smoke tests and `npm run build` for a production build. Run `npm start` to serve the built site and API locally.
+1. Use Node.js 22 and run `npm ci` from the repository root.
+2. Set the TMDB v3 key as `TMDB_API_KEY` in an ignored `backend/.env` or export it in your shell. Never put this key in browser code or commit the file.
+3. Run `npm run dev`. The frontend uses a same-origin API path.
+4. Run `npm test` and `npm run build`. Run `npm start` to serve the production build locally.
+
+## Accounts and storage
+
+Without Firebase configuration, the site continues to browse and save a guest watchlist on the current device. For accounts, FilmFolks uses Firebase Authentication (email/password) and Cloud Firestore. A signed-in user's list is private to that Firebase UID. Importing the device's guest list into an account is optional and requires an explicit click. Comments are readable for everyone on a title; only a signed-in author can edit or delete their own comments. Firebase account emails are not saved in comments.
+
+### Firebase setup
+
+1. Use the FilmFolks Firebase project, or a dedicated project if the original is unavailable. Enable **Email/Password** in Firebase Authentication and create a Firestore database if one doesn't exist. Configure the provider's password policy and email enumeration protection as appropriate.
+2. Register a Web app and copy its public SDK config object as JSON into `VITE_FIREBASE_WEB_CONFIG` (an ignored `frontend/.env.local` in development, or a Vercel environment variable before building). Only the browser SDK fields `apiKey`, `appId`, `authDomain`, and `projectId` are used. This is distinct from the private TMDB key. Never put a Firebase Admin/service-account key in Vercel's frontend variables.
+3. Publish the tested `firestore.rules` in a dedicated project. If reusing a shared project, review and merge the two FilmFolks collection rules with its existing rules instead of overwriting unrelated rules, and make sure no broader allow rule bypasses them.
+4. In Authentication settings, authorize the exact app domain(s) for web sign-in flows. Configure Vercel **Preview** first and verify sign-up, password reset, comments, and same-account sync before configuring **Production**.
+5. For local testing without any account or production keys, use the Firebase Local Emulator Suite (`demo-filmfolks`) with `VITE_FIREBASE_EMULATOR=1`, then run the app in Vite development mode. To test rules with the CLI and Java installed:
+   ```sh
+   firebase emulators:exec --project demo-filmfolks --only firestore "npm run test:rules"
+   ```
 
 ## Deploy to Vercel
 
-Link the repository root to the existing FilmFolks project. The repository's `vercel.json` builds the React app and hosts the Express API as a same-origin Vercel Function. Configure the server-side `TMDB_API_KEY` in the project's environment variables. Production and Preview each need a key if both should show a live catalog.
+Link the repository root to the FilmFolks project. The repository's `vercel.json` builds the React app and hosts the Express API as a same-origin Vercel Function. Configure the server-side `TMDB_API_KEY` in Vercel. Production and Preview each need a key if both should show a live catalog. Set the public Firebase Web config for each environment where sign-in is enabled, and redeploy after a variable change.
 
-After deployment, check the homepage, a deep link such as `/movies`, and `/api/health`. The health route reports whether the catalog is configured without returning the key. Check `/api/movies/trending` to verify that TMDB is responding.
+Check `/`, a deep link like `/movies` or `/account`, and `/api/health`. Health reports whether the catalog is configured without returning the key. Check `/api/movies/trending` to verify the upstream connection.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

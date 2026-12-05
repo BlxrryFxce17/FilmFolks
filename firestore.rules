@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validTitleKey(key) {
+      return key.matches('^(movie|tv)-[1-9][0-9]{0,9}$');
+    }
+
+    function validWatchlistEntry(key) {
+      let entry = request.resource.data;
+      return entry.keys().hasAll(['id','kind','title','year','score','posterPath','savedAt'])
+        && entry.keys().hasOnly(['id','kind','title','year','score','posterPath','savedAt'])
+        && entry.id is int && entry.id > 0 && entry.id <= 9999999999
+        && entry.kind in ['movie', 'tv']
+        && key == entry.kind + '-' + string(entry.id)
+        && entry.title is string && entry.title.size() > 0 && entry.title.size() <= 200
+        && entry.year is string && entry.year.matches('^([0-9]{4})?$')
+        && entry.score is number && entry.score >= 0 && entry.score <= 10
+        && (entry.posterPath == null || (entry.posterPath is string
+          && entry.posterPath.matches('^/[A-Za-z0-9_.-]{1,100}$')))
+        && entry.savedAt == request.time;
+    }
+
+    match /filmfolksUsers/{uid}/watchlist/{entryKey} {
+      allow get, list, delete: if owns(uid);
+      allow create, update: if owns(uid) && validTitleKey(entryKey) && validWatchlistEntry(entryKey);
+    }
+
+    function expectedName() {
+      let name = request.auth.token.get('name', '');
+      return name is string && name.size() > 0 && name.size() <= 40
+        && name.matches('^[^@\\r\\n]+$')
+        && name.matches('.*[^[:space:]\\p{Z}\\p{Cf}].*')
+        ? name : 'FilmFolks member';
+    }
+
+    function validCommentText(text) {
+      return text is string && text.size() > 0 && text.size() <= 500
+        && text.matches('(?s).*[^[:space:]\\p{Z}\\p{Cf}].*');
+    }
+
+    match /filmfolksTitles/{titleKey}/comments/{commentId} {
+      allow get: if validTitleKey(titleKey);
+      allow list: if validTitleKey(titleKey) && request.query.limit <= 30;
+      allow create: if validTitleKey(titleKey)
+        && owns(request.resource.data.authorUid)
+        && request.resource.data.keys().hasAll(['authorUid','authorName','text','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['authorUid','authorName','text','createdAt','updatedAt'])
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 40
+        && request.resource.data.authorName.matches('^[^@\\r\\n]+$')
+        && request.resource.data.authorName == expectedName()
+        && validCommentText(request.resource.data.text)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if validTitleKey(titleKey)
+        && owns(resource.data.authorUid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'updatedAt'])
+        && validCommentText(request.resource.data.text)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owns(resource.data.authorUid);
+    }
+  }
+}

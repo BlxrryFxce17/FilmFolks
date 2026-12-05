@@ -2,7 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, Clapperboard, Film, Info, Play, Plus, Search, Star, X } from 'lucide-react';
+import { AccountPage, AccountsProvider, signInPath, useAccount } from './accounts.jsx';
+import { TitleComments } from './comments.jsx';
+import { useWatchlist } from './watchlist.js';
 import './styles.css';
+import './accounts.css';
 
 const posters = 'https://image.tmdb.org/t/p/';
 const limit = 500;
@@ -48,23 +52,8 @@ function useData(url) {
   };
 }
 
-function useWatchlist() {
-  const [items, setItems] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('filmfolks-watchlist-v1') || '[]').filter(i => i?.id && ['movie', 'tv'].includes(i.media_type)); }
-    catch { return []; }
-  });
-  useEffect(() => { try { localStorage.setItem('filmfolks-watchlist-v1', JSON.stringify(items)); } catch { /* storage can be unavailable */ } }, [items]);
-  const has = (item, kind) => items.some(i => i.id === item.id && i.media_type === kind);
-  function toggle(item, kind) {
-    setItems(list => {
-      if (list.some(i => i.id === item.id && i.media_type === kind)) return list.filter(i => !(i.id === item.id && i.media_type === kind));
-      return [{ id: item.id, media_type: kind, title: name(item), release_date: year(item), vote_average: item.vote_average, poster_path: item.poster_path }, ...list];
-    });
-  }
-  return { items, has, toggle };
-}
-
 function Header({ saved }) {
+  const { enabled, user } = useAccount();
   const location = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -84,6 +73,7 @@ function Header({ saved }) {
       <nav aria-label="Main navigation">
         <NavLink to="/" end>Discover</NavLink><NavLink to="/movies">Movies</NavLink><NavLink to="/tv">TV Shows</NavLink>
         <NavLink to="/my-list">My List{saved ? <small>{saved}</small> : null}</NavLink>
+        {enabled && <NavLink to="/account">{user ? "Account" : "Sign in"}</NavLink>}
       </nav>
       <button className="icon-button mobile-search" type="button" aria-label={searchOpen ? 'Close search' : 'Open search'} aria-expanded={searchOpen} onClick={() => setSearchOpen(v => !v)}>{searchOpen ? <X size={19}/> : <Search size={19}/>}</button>
       <form role="search" className={'search ' + (searchOpen ? 'search-open' : '')} onSubmit={submit}>
@@ -96,7 +86,7 @@ function Header({ saved }) {
 
 function SaveButton({ item, kind, watch, small = false }) {
   const saved = watch.has(item, kind);
-  return <button type="button" onClick={() => watch.toggle(item, kind)} aria-pressed={saved} aria-label={(saved ? 'Remove ' : 'Save ') + name(item) + (saved ? ' from My List' : ' to My List')} className={small ? 'card-save' : 'pill secondary'}>
+  return <button type="button" onClick={() => watch.toggle(item, kind)} disabled={watch.busy(item, kind)} aria-pressed={saved} aria-label={(saved ? 'Remove ' : 'Save ') + name(item) + (saved ? ' from My List' : ' to My List')} className={small ? 'card-save' : 'pill secondary'}>
     {saved ? <Check size={small ? 16 : 18}/> : <Plus size={small ? 16 : 18}/>}
     {!small && (saved ? 'In My List' : 'My List')}
   </button>;
@@ -281,6 +271,7 @@ function Detail({ watch }) {
         {poster(person.profile_path, 'w185') ? <img src={poster(person.profile_path, 'w185')} alt="" loading="lazy"/> : <div className="cast-fallback"><Film size={24}/></div>}
         <strong>{person.name}</strong><span>{person.character}</span></article>)}</div></section>}
       {!!reviews.data?.results?.length && <section><h2>Viewer reviews</h2><div className="reviews">{reviews.data.results.slice(0, 2).map(review => <article key={review.id}><h3>{review.author}</h3><p>{review.content.length > 320 ? review.content.slice(0, 319).trimEnd() + '…' : review.content}</p>{/^https:\/\/www\.themoviedb\.org\//.test(review.url || '') && <a href={review.url} target="_blank" rel="noreferrer">Read on TMDB <ArrowRight size={14}/></a>}</article>)}</div></section>}
+      <TitleComments kind={kind} id={id}/>
       <Row section={{ title: 'You might also like', hint: 'Keep discovering', kind, more: kind === 'tv' ? '/tv' : '/movies' }} data={similar.data} watch={watch}/>
     </div>
     {showTrailer && clip && <dialog ref={dialog} className="trailer-dialog" onClose={() => setTrailer(false)} aria-label={name(item) + ' trailer'}>
@@ -292,16 +283,25 @@ function Detail({ watch }) {
 }
 
 function Watchlist({ watch }) {
-  return <div className="page catalog"><PageHeading eyebrow="Your watchlist" title="My List" description="Saved on this device, ready whenever you are."/>{watch.items.length ? <Grid items={watch.items} watch={watch}/> : <div className="notice"><Bookmark size={28}/><h2>Your list is empty</h2><p>Save movies and shows with the plus button as you browse.</p><Link className="pill primary" to="/movies">Browse movies <ArrowRight size={17}/></Link></div>}</div>;
+  const { enabled } = useAccount();
+  return <div className="page catalog">
+    <PageHeading eyebrow="Your watchlist" title="My List" description={watch.sync ? 'Private to your account. Your list follows you across devices.' : 'Saved on this device, ready whenever you are.'}/>
+    {watch.sync && watch.guestCount > 0 && !watch.loading && !watch.error &&
+      <div className="watch-sync"><p>Saved titles on this device? Add them to this account if you’d like.</p><button className="pill secondary" disabled={watch.importing} onClick={watch.importGuest}>{watch.importing ? 'Importing…' : 'Import this device’s list'}</button></div>}
+    {!watch.sync && enabled && !watch.loading &&
+      <div className="watch-sync"><p>Sign in to keep a private list that syncs across devices.</p><Link className="pill secondary" to={signInPath()}>Sign in to sync <ArrowRight size={16}/></Link></div>}
+    {watch.loading ? <Skeleton n={5}/> : watch.error ? <Notice title="Couldn’t load My List" text={watch.error}/> : watch.items.length ? <Grid items={watch.items} watch={watch}/> :
+      <div className="notice"><Bookmark size={28}/><h2>Your list is empty</h2><p>Save movies and shows with the plus button as you browse.</p><Link className="pill primary" to="/movies">Browse movies <ArrowRight size={17}/></Link></div>}
+  </div>;
 }
 function App() {
   const watch = useWatchlist();
   const location = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname, location.search]);
-  return <><Header saved={watch.items.length}/><main id="content"><Routes>
+  return <><Header saved={watch.items.length}/>{watch.status?.text && <div className={"page watch-feedback" + (watch.status.error ? " has-error" : "")} role={watch.status.error ? "alert" : "status"}>{watch.status.text}</div>}<main id="content"><Routes>
     <Route path="/" element={<Home watch={watch}/>}/><Route path="/movies" element={<Catalog key="movie" kind="movie" watch={watch}/>}/><Route path="/tv" element={<Catalog key="tv" kind="tv" watch={watch}/>}/>
-    <Route path="/search" element={<SearchPage watch={watch}/>}/><Route path="/my-list" element={<Watchlist watch={watch}/>}/><Route path="/title/:kind/:id" element={<Detail watch={watch}/>}/>
+    <Route path="/account" element={<AccountPage/>}/><Route path="/search" element={<SearchPage watch={watch}/>}/><Route path="/my-list" element={<Watchlist watch={watch}/>}/><Route path="/title/:kind/:id" element={<Detail watch={watch}/>}/>
     <Route path="*" element={<div className="page catalog"><PageHeading eyebrow="404" title="This page went off script"/><Link className="pill primary" to="/">Back to Discover</Link></div>}/>
   </Routes></main><footer><div className="page"><span>FilmFolks</span><p>This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a>.</p></div></footer></>;
 }
-createRoot(document.getElementById('root')).render(<BrowserRouter><App/></BrowserRouter>);
+createRoot(document.getElementById('root')).render(<BrowserRouter><AccountsProvider><App/></AccountsProvider></BrowserRouter>);

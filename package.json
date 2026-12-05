@@ -2,12 +2,24 @@
   "name": "filmfolks",
   "private": true,
   "type": "module",
-  "workspaces": ["frontend", "backend"],
-  "engines": {"node": "22.x"},
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "build": "npm run build --workspace frontend",
     "dev": "node scripts/dev.js",
     "start": "node scripts/serve.js",
-    "test": "node --test scripts/api.test.js"
+    "test": "node --test scripts/api.test.js",
+    "test:rules": "node --test scripts/firestore-rules.test.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.0"
   }
 }
