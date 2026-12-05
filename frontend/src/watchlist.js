@@ -45,6 +45,7 @@ export function useWatchlist() {
   const [pending, setPending] = useState(new Set());
   const inFlight = useRef(new Set());
   const state = uid && remote.uid === uid ? remote : null;
+  const previousList = uid ? loadLocalItems(localKey + ':' + uid) : [];
 
   useEffect(() => { try { localStorage.setItem(localKey, JSON.stringify(guest)); } catch { /* use memory if storage is unavailable */ } }, [guest]);
   useEffect(() => {
@@ -93,13 +94,13 @@ export function useWatchlist() {
       setMessages({ uid, text: 'Couldn’t save that change. Please try again.', error: true });
     }
   }
-  async function importGuest() {
+  async function importList(source) {
     if (!uid || !state || state.error || auth.currentUser?.uid !== uid || inFlight.current.has(uid + '/import')) return;
     const key = uid + '/import';
     inFlight.current.add(key);
     setPending(current => new Set(current).add(key));
     try {
-      const additions = guest.filter(i => !state.items.some(existing => same(existing, i, i.media_type)));
+      const additions = source.filter(i => !state.items.some(existing => same(existing, i, i.media_type)));
       const batch = writeBatch(db);
       for (const item of additions) {
         const value = normalize(item, item.media_type);
@@ -113,5 +114,7 @@ export function useWatchlist() {
       setPending(current => { const rest = new Set(current); rest.delete(key); return rest; });
     }
   }
-  return { items, has, toggle, busy, sync: Boolean(uid), loading, error: state?.error, status, importGuest, importing: pending.has(uid + '/import'), guestCount: guest.length };
+  return { items, has, toggle, busy, sync: Boolean(uid), loading, error: state?.error, status, importGuest: () => importList(guest), importPrevious: () => importList(previousList),
+    importing: pending.has(uid + '/import'), guestCount: guest.length,
+    previousCount: previousList.filter(item => !has(item, item.media_type)).length };
 }

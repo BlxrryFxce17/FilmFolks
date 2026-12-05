@@ -299,6 +299,8 @@ function Watchlist({ watch }) {
   const { enabled } = useAccount();
   return <div className="page catalog">
     <PageHeading eyebrow="Your watchlist" title="My List" description={watch.sync ? 'Private to your account. Your list follows you across devices.' : 'Saved on this device, ready whenever you are.'}/>
+    {watch.sync && watch.previousCount > 0 && !watch.loading && !watch.error &&
+      <div className="watch-sync"><p>Your earlier preview watchlist is still on this device. Import it to sync it with this account.</p><button className="pill secondary" disabled={watch.importing} onClick={watch.importPrevious}>Import previous watchlist</button></div>}
     {watch.sync && watch.guestCount > 0 && !watch.loading && !watch.error &&
       <div className="watch-sync"><p>Saved titles on this device? Add them to this account if you’d like.</p><button className="pill secondary" disabled={watch.importing} onClick={watch.importGuest}>{watch.importing ? 'Importing…' : 'Import this device’s list'}</button></div>}
     {!watch.sync && enabled && db && !watch.loading &&
