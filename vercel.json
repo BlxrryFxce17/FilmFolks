@@ -5,10 +5,53 @@
   "buildCommand": "npm run build",
   "outputDirectory": "frontend/dist",
   "rewrites": [
-    {"source": "/movies", "destination": "/index.html"},
-    {"source": "/tv", "destination": "/index.html"},
-    {"source": "/search", "destination": "/index.html"},
-    {"source": "/my-list", "destination": "/index.html"},
-    {"source": "/title/:kind/:id", "destination": "/index.html"}
+    {
+      "source": "/api/health",
+      "destination": "/api/router?__route=health"
+    },
+    {
+      "source": "/api/search",
+      "destination": "/api/router?__route=search"
+    },
+    {
+      "source": "/api/genres",
+      "destination": "/api/router?__route=genres"
+    },
+    {
+      "source": "/api/movies/:route*",
+      "destination": "/api/router?__route=movies/:route*"
+    },
+    {
+      "source": "/api/tv/:route*",
+      "destination": "/api/router?__route=tv/:route*"
+    },
+    {
+      "source": "/api/genres/:route*",
+      "destination": "/api/router?__route=genres/:route*"
+    },
+    {
+      "source": "/api/reviews/:route*",
+      "destination": "/api/router?__route=reviews/:route*"
+    },
+    {
+      "source": "/movies",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tv",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/search",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/my-list",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/title/:kind/:id",
+      "destination": "/index.html"
+    }
   ]
 }

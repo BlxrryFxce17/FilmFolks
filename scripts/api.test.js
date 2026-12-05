@@ -12,7 +12,7 @@ axios.defaults.adapter = async config => ({
     { id: 103, name: 'Test person', media_type: 'person' },
   ] },
 });
-const { default: handler } = await import('../api/[...path].js');
+const { default: handler } = await import('../api/router.js');
 test('health, missing config, search, existing routes, and invalid media', async t => {
   const server = createServer(handler);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -25,6 +25,8 @@ test('health, missing config, search, existing routes, and invalid media', async
   assert.deepEqual(await (await get('/api/health')).json(), {ok:true,catalogConfigured:true});
   assert.equal((await get('/api/movies/trending')).status, 200);
   assert.equal((await get('/api/tv/popular?page=2')).status, 200);
+  assert.equal((await get('/api/router?__route=tv%2Fpopular&page=2')).status, 200);
+  assert.equal((await get('/api/router?__route=..%2Fprivate')).status, 404);
   const data = await (await get('/api/search?q=test')).json();
   assert.deepEqual(data.results.map(r => r.media_type), ['movie','tv']);
   assert.equal((await get('/api/reviews/account/1')).status, 400);
