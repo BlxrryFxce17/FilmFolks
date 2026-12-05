@@ -91,12 +91,12 @@ export function AccountPage() {
     <section className="account-panel" aria-busy={loading || busy}>
       <span className="account-icon" aria-hidden="true"><UserRound size={23}/></span>
       <p className="eyebrow">Your FilmFolks account</p>
-      <h1>{user && !busy ? 'Your account' : heading}</h1>
+      <h1>{user ? 'Your account' : heading}</h1>
       {loading ? <p role="status">Checking your session…</p> :
         !enabled ? <><p>Account sign-in isn’t available on this deployment. You can still browse and save titles on this device.</p><Link className="pill primary" to="/my-list">Open My List <ArrowRight size={16}/></Link></> :
-          user && !busy ? <>
+          user ? <>
             <p>You’re signed in as <strong>{user.displayName || user.email || 'FilmFolks member'}</strong>. {db ? 'Your watchlist is private and syncs when you sign in on another device.' : 'Watchlists are saved on this device only. Sync and comments aren’t enabled on this preview yet.'}</p>
-            <div className="account-actions"><Link className="pill primary" to={next}>Continue <ArrowRight size={16}/></Link><button className="pill secondary" onClick={logout}><LogOut size={16}/> Sign out</button></div>
+            <div className="account-actions"><Link className="pill primary" to={next}>Continue <ArrowRight size={16}/></Link><button className="pill secondary" onClick={logout} disabled={busy}><LogOut size={16}/> {busy ? 'Signing out…' : 'Sign out'}</button></div>
           </> :
           <>
             <p>{mode === 'reset' ? 'We’ll send a reset link if there’s an account for this address.' : db ? 'Save a private watchlist across devices and join the discussion on any title.' : 'Sign in or create a FilmFolks account. Watchlist sync and comments aren’t enabled on this preview yet.'}</p>
