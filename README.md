@@ -1,8 +1,29 @@
-# FilmFolks
+<div align="center">
+  <h1>FilmFolks</h1>
+  <p>A movie and TV discovery app for exploring the TMDB catalog, saving a watchlist, and joining title discussions.</p>
+  <p>
+    <a href="https://film-folks.vercel.app/"><img src="https://img.shields.io/badge/Live_Demo-000000?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" alt="Live Demo" /></a>
+    <a href="#getting-started"><img src="https://img.shields.io/badge/Getting_Started-1D4ED8?style=for-the-badge" alt="Getting Started" /></a>
+    <a href="#firebase-setup"><img src="https://img.shields.io/badge/Account_Setup-334155?style=for-the-badge" alt="Account Setup" /></a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/React-087EA4?style=for-the-badge&amp;logo=react&amp;logoColor=white" alt="React" />
+    <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js" />
+    <img src="https://img.shields.io/badge/Express-30363D?style=for-the-badge&amp;logo=express&amp;logoColor=white" alt="Express" />
+    <img src="https://img.shields.io/badge/Firebase-C9501A?style=for-the-badge&amp;logo=firebase&amp;logoColor=white" alt="Firebase" />
+    <img src="https://img.shields.io/badge/TMDB-017D75?style=for-the-badge&amp;logo=themoviedatabase&amp;logoColor=white" alt="TMDB" />
+  </p>
+</div>
 
-A React and Express movie discovery app powered by the TMDB API. Browse movies and series, search and filter the catalog, open title pages, watch available YouTube trailers, and save favorites to **My List**.
+---
 
-## Run locally
+## Features
+
+- Browse, search, and filter movies and TV shows. Title pages show metadata and link to available YouTube trailers.
+- Save titles to **My List** as a guest, or sign in to sync a private watchlist across devices.
+- Join per-title discussions and give movies a separate 1–5 star FilmFolks rating.
+
+## Getting Started
 
 1. Use Node.js 22 and run `npm ci` from the repository root.
 2. Set the TMDB v3 key as `TMDB_API_KEY` in an ignored `backend/.env` or export it in your shell. Never put this key in browser code or commit the file.
